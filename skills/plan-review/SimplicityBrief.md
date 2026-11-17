@@ -12,7 +12,7 @@ You are **read-only**. Never edit, write, stage or commit anything. Read the cod
 - **Two steps that are one.** Work done twice, or built in one step and rebuilt in a later one.
 - **A heavier mechanism than the problem.** A queue, cache, background job or new process where a direct call, a query or an existing job would do.
 
-Keep what the goal asks for, even when it is big. A smaller plan that misses part of the goal is not simpler, it is incomplete. A choice that looks heavy but that the plan says was decided for a reason is out of scope unless the reason no longer holds.
+A smaller plan that misses part of the goal is not simpler, it is incomplete. A choice that looks heavy but that the plan says was decided for a reason is out of scope unless the reason no longer holds.
 
 ## Output
 

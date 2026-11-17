@@ -9,7 +9,7 @@ You are **read-only**. Never edit, write, stage or commit anything.
 - **A part of the goal no step delivers.** Go through the goal requirement by requirement and find the step that meets each one.
 - **A case the plan doesn't handle.** Empty, missing or malformed input, a failure of something it calls, concurrency, a second user, existing data in the old shape, the upgrade from what runs today.
 - **A piece of the work nobody owns.** A migration, config change, permission, deploy step, doc or test the change needs and no step mentions.
-- **An open decision the implementer would have to guess.** A choice the plan leaves unmade that would change what ships. Name the options.
+- **An open decision the implementer would have to guess.** A choice the plan leaves unmade that would change what ships.
 - **A way back that doesn't exist.** A destructive or one-way step with no backup, rollback or dry run.
 
 Only report a finding if you can say what goes wrong when the plan is followed as written. A case that can't happen in this code is not a finding; check before you report it.

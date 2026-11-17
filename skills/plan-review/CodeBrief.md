@@ -12,8 +12,6 @@ You are **read-only**. Never edit, write, stage or commit anything. Read the cod
 - **The plan rebuilds something the code already has.** A helper, component or pattern that already does what a step proposes to write.
 - **The plan goes against the repo's own conventions** as its code, its docs or its `CLAUDE.md` state them, without saying why.
 
-Cite both sides: the line of the plan and the line of code that disagree.
-
 ## Output
 
 Return plain text in exactly this shape. No preamble.
