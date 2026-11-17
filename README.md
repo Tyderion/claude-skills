@@ -8,6 +8,7 @@ Claude Code skills, kept in git so every machine gets the same ones.
 | `review-loop` | Multi-round review, simplicity first and correctness second, with fixes applied between rounds |
 | `auto-review` | `review-loop` without the questions: applies the fix the main agent would have recommended for each finding |
 | `skill-review` | Reviews a skill's text, or any instruction file, with one top-model reviewer per lens: triggering, clarity, and whether the text matches the tool |
+| `plan-review` | Reviews an implementation plan before it is built, with one top-model reviewer per lens: fit to the code, gaps, simplicity, order and verification, and clarity |
 | `ha-spec` | Writes a behavioral spec for a Home Assistant change, for a Claude session on the Home Assistant box to implement |
 
 ## Setup
