@@ -476,6 +476,7 @@ export function add(container: string, branch: string, from?: string, remote?: s
     }
   }
   const plan = planCheckout(container, branch, from, remote, remoteDefault);
+  log(`checking out ${plan.ref} into ${flatten(branch)}/…`);
   git(container, "worktree", "add", ...plan.opts, folder, plan.ref);
   markInstallPending(folder);
   if (plan.note) log(plan.note);
@@ -677,6 +678,7 @@ function findMerged(container: string): Merged | undefined {
   if (!remotes.length) return;
   const defaults = defaultBranches(container);
   const candidates = worktrees(container).filter((w) => w.branch && !defaults.has(w.branch) && w.head && !notReusable(container, w));
+  if (candidates.length) log(`checking ${candidates.length} worktree(s) for a merged branch to reuse…`);
   let best: Merged | undefined;
   for (const wt of candidates) {
     const { proof, error } = mergedProof(container, wt.branch!, wt.head!, askSync(remotes, wt.branch!));
@@ -1040,9 +1042,14 @@ export function open(container: string, branch: string, opts: { from?: string; r
     // Fetch every remote, so a branch that only another remote has gets tracked. A new branch should
     // start from the latest default: fast-forward a clean default worktree that has an upstream, or
     // else leave it alone and start from the remote's default.
+    log("fetching all remotes…");
     runAside("git", ["fetch", "--all"], container);
+    if (defWt) log(`checking that ${basename(defWt)}/ is clean before fast-forwarding it…`);
     const ff = defWt !== undefined && git(defWt, "status", "--porcelain") === "" && gitTry(defWt, "rev-parse", "--abbrev-ref", "@{u}").ok;
-    if (ff) runAside("git", ["merge", "--ff-only", "@{u}"], defWt);
+    if (ff) {
+      log(`fast-forwarding ${basename(defWt!)}/…`);
+      runAside("git", ["merge", "--ff-only", "@{u}"], defWt!);
+    }
     wt = add(container, branch, opts.from, opts.remote, opts.fresh, !ff);
   }
 
@@ -1053,6 +1060,7 @@ export function open(container: string, branch: string, opts: { from?: string; r
   if (existsSync(pending) || !existsSync(join(wt, "node_modules"))) {
     const pm = LOCKFILES.find(([file]) => existsSync(join(wt!, file)));
     if (pm) {
+      log(`installing dependencies with ${pm[1]}…`);
       writeFileSync(pending, "");
       runAside(pm[1], ["install"], wt);
     }
