@@ -410,7 +410,7 @@ function cloneInto(container: string, url: string): string {
 // ---------------------------------------------------------------- add
 
 /** What to pass after `worktree add <folder>` / `checkout` to land on a branch: options, then the ref. */
-type Checkout = { opts: string[]; ref: string; note?: string };
+type Checkout = { opts: string[]; ref: string; note: string };
 
 /** The local branch, else <remote>/<branch> tracked from whichever remote has it, else a new
  *  branch from `from` or the default branch. `remoteDefault` prefers <remote>/<default> over the
@@ -425,7 +425,7 @@ function planCheckout(container: string, branch: string, from?: string, remote?:
   const carriers = on(branch);
   if (has(`refs/heads/${branch}`)) {
     if (from || remote) fail(`branch ${branch} already exists locally; --from and --remote only apply when creating it`);
-    return { opts: [], ref: branch };
+    return { opts: [], ref: branch, note: `checking out ${branch}` };
   }
   if (!from && (remote || carriers.length)) {
     if (remote && !carriers.includes(remote)) {
@@ -442,7 +442,7 @@ function planCheckout(container: string, branch: string, from?: string, remote?:
   const tracked = defRemotes[0] ? `${defRemotes[0]}/${def}` : undefined;
   const start = from ?? (remoteDefault ? tracked ?? local : local ?? tracked)
     ?? fail(`default branch ${def} not found locally or on any remote; pass --from <start>`);
-  return { opts: ["--no-track", "-b", branch], ref: start, note: `created new branch ${branch} from ${start}` };
+  return { opts: ["--no-track", "-b", branch], ref: start, note: `creating new branch ${branch} from ${start}` };
 }
 
 /** A worktree's "dependencies still to install" marker, kept in its admin dir so it survives a move. */
@@ -476,10 +476,9 @@ export function add(container: string, branch: string, from?: string, remote?: s
     }
   }
   const plan = planCheckout(container, branch, from, remote, remoteDefault);
-  log(`checking out ${plan.ref} into ${flatten(branch)}/…`);
+  log(`${plan.note}…`);
   git(container, "worktree", "add", ...plan.opts, folder, plan.ref);
   markInstallPending(folder);
-  if (plan.note) log(plan.note);
   reportSync(sync(container, { only: [folder] }));
   log(`worktree ${flatten(branch)}/ on ${branch}`);
   return folder;
@@ -562,6 +561,7 @@ export function reuse(container: string, which: string, branch: string, from?: s
 
   // Checkout before the move: it is the step that can still refuse (branch in use elsewhere),
   // and undoing it is one checkout.
+  log(`${plan.note}…`);
   git(wt.path, "checkout", "--quiet", ...plan.opts, plan.ref);
   markInstallPending(wt.path); // node_modules is the previous branch's
   if (folder !== wt.path) {
@@ -575,7 +575,6 @@ export function reuse(container: string, which: string, branch: string, from?: s
       throw new Fail(`${(e as Error).message}\n${back.ok ? `${wt.path} is back on ${was}` : `could not switch ${wt.path} back to ${was}: ${back.err.trim()}`}`);
     }
   }
-  if (plan.note) log(plan.note);
   // Links are relative and every worktree sits at the same depth, so the moved ones still resolve;
   // this only adds entries .shared gained since.
   try {
@@ -1001,6 +1000,7 @@ export async function prune(container: string, { yes = false, gone = false, inte
 
 /** Run a command for what it does, with its output on stderr so stdout stays free for the path. */
 function runAside(cmd: string, args: string[], cwd: string) {
+  log(`${cmd} ${args.join(" ")}…`);
   const r = spawnSync(cmd, args, { cwd, stdio: ["inherit", 2, 2] });
   if (r.error) fail(`${cmd}: ${r.error.message}`);
   if (r.status !== 0) fail(`${cmd} ${args.join(" ")} failed in ${cwd} (exit ${r.status})`);
@@ -1042,14 +1042,10 @@ export function open(container: string, branch: string, opts: { from?: string; r
     // Fetch every remote, so a branch that only another remote has gets tracked. A new branch should
     // start from the latest default: fast-forward a clean default worktree that has an upstream, or
     // else leave it alone and start from the remote's default.
-    log("fetching all remotes…");
     runAside("git", ["fetch", "--all"], container);
     if (defWt) log(`checking that ${basename(defWt)}/ is clean before fast-forwarding it…`);
     const ff = defWt !== undefined && git(defWt, "status", "--porcelain") === "" && gitTry(defWt, "rev-parse", "--abbrev-ref", "@{u}").ok;
-    if (ff) {
-      log(`fast-forwarding ${basename(defWt!)}/…`);
-      runAside("git", ["merge", "--ff-only", "@{u}"], defWt!);
-    }
+    if (ff) runAside("git", ["merge", "--ff-only", "@{u}"], defWt);
     wt = add(container, branch, opts.from, opts.remote, opts.fresh, !ff);
   }
 
@@ -1060,7 +1056,6 @@ export function open(container: string, branch: string, opts: { from?: string; r
   if (existsSync(pending) || !existsSync(join(wt, "node_modules"))) {
     const pm = LOCKFILES.find(([file]) => existsSync(join(wt!, file)));
     if (pm) {
-      log(`installing dependencies with ${pm[1]}…`);
       writeFileSync(pending, "");
       runAside(pm[1], ["install"], wt);
     }
